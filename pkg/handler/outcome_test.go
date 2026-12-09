@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/foomo/contentserver/client"
 	"github.com/foomo/contentserver/content"
 	"github.com/foomo/contentserver/pkg/metrics"
 	"github.com/foomo/contentserver/pkg/repo"
@@ -31,25 +32,25 @@ func TestRequestOutcomes(t *testing.T) {
 		t.Run(source, func(t *testing.T) {
 			for _, tc := range []struct {
 				name    string
-				route   Route
+				route   client.Route
 				payload string
 				failed  bool
 				warning bool
 				message string
 			}{
-				{"valid URIs", RouteGetURIs, `{}`, false, false, `"reply":{}`},
-				{"invalid JSON", RouteGetURIs, `{`, true, true, "could not read incoming json"},
-				{"invalid content", RouteGetContent, `{}`, true, true, "request URI must not be empty"},
-				{"missing environment", RouteGetContent, `{"URI":"/a"}`, true, true, "request.Env must not be nil"},
+				{"valid URIs", client.RouteGetURIs, `{}`, false, false, `"reply":{}`},
+				{"invalid JSON", client.RouteGetURIs, `{`, true, true, "could not read incoming json"},
+				{"invalid content", client.RouteGetContent, `{}`, true, true, "request URI must not be empty"},
+				{"missing environment", client.RouteGetContent, `{"URI":"/a"}`, true, true, "request.Env must not be nil"},
 				{"unknown route", "unknown", `{}`, true, true, "unknown"},
-				{"rejected update", RouteUpdate, `{}`, true, true, `"success":false`},
-				{"missing content", RouteGetContent, `{"URI":"/missing","env":{"dimensions":["test"]}}`, false, false, `"status":404`},
-				{"empty nodes", RouteGetNodes, `{}`, false, false, `"reply":{}`},
-				{"invalid node ID", RouteGetNodes, `{"nodes":{"invalid":{}}}`, true, true, `"reply":{}`},
-				{"invalid node name", RouteGetNodes, `{"nodes":{"":null}}`, true, true, `"reply":{}`},
-				{"missing node", RouteGetNodes, `{"nodes":{"missing":{"id":"missing","dimension":"test"}},"env":{}}`, false, false, `"missing":null`},
-				{"null node", RouteGetNodes, `{"nodes":{"missing":null},"env":{}}`, true, true, "must not be nil"},
-				{"node without environment", RouteGetNodes, `{"nodes":{"missing":{"id":"missing"}}}`, true, true, "must not be nil"},
+				{"rejected update", client.RouteUpdate, `{}`, true, true, `"success":false`},
+				{"missing content", client.RouteGetContent, `{"URI":"/missing","env":{"dimensions":["test"]}}`, false, false, `"status":404`},
+				{"empty nodes", client.RouteGetNodes, `{}`, false, false, `"reply":{}`},
+				{"invalid node ID", client.RouteGetNodes, `{"nodes":{"invalid":{}}}`, true, true, `"reply":{}`},
+				{"invalid node name", client.RouteGetNodes, `{"nodes":{"":null}}`, true, true, `"reply":{}`},
+				{"missing node", client.RouteGetNodes, `{"nodes":{"missing":{"id":"missing","dimension":"test"}},"env":{}}`, false, false, `"missing":null`},
+				{"null node", client.RouteGetNodes, `{"nodes":{"missing":null},"env":{}}`, true, true, "must not be nil"},
+				{"node without environment", client.RouteGetNodes, `{"nodes":{"missing":{"id":"missing"}}}`, true, true, "must not be nil"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					core, logs := observer.New(zap.DebugLevel)
@@ -99,8 +100,8 @@ func TestEncodingFailure(t *testing.T) {
 			node := &content.RepoNode{ID: "test", URI: "/a", Data: map[string]any{"invalid": make(chan bool)}}
 			r.SetDirectory(map[string]*repo.Dimension{"test": {Directory: map[string]*content.RepoNode{"test": node}, URIDirectory: map[string]*content.RepoNode{"/a": node}}})
 
-			before := requestCount(RouteGetContent, "error", source)
-			beforeSuccess := requestCount(RouteGetContent, "success", source)
+			before := requestCount(client.RouteGetContent, "error", source)
+			beforeSuccess := requestCount(client.RouteGetContent, "success", source)
 			payload := `{"URI":"/a","env":{"dimensions":["test"]}}`
 
 			if source == "webserver" {
@@ -108,11 +109,11 @@ func TestEncodingFailure(t *testing.T) {
 				NewHTTP(l, r).ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/contentserver/getContent", strings.NewReader(payload)))
 				require.Equal(t, http.StatusInternalServerError, w.Code)
 			} else {
-				NewSocket(l, r).execute(RouteGetContent, []byte(payload))
+				NewSocket(l, r).execute(client.RouteGetContent, []byte(payload))
 			}
 
-			require.Equal(t, before+1, requestCount(RouteGetContent, "error", source))
-			require.Equal(t, beforeSuccess, requestCount(RouteGetContent, "success", source))
+			require.Equal(t, before+1, requestCount(client.RouteGetContent, "error", source))
+			require.Equal(t, beforeSuccess, requestCount(client.RouteGetContent, "success", source))
 			require.Len(t, logs.FilterMessage("could not encode reply").FilterLevelExact(zap.ErrorLevel).All(), 1)
 		})
 	}
@@ -136,7 +137,7 @@ func TestGetRepoOutcomes(t *testing.T) {
 					status = "success"
 				}
 
-				before := requestCount(RouteGetRepo, status, source)
+				before := requestCount(client.RouteGetRepo, status, source)
 				if source == "webserver" {
 					w := httptest.NewRecorder()
 					NewHTTP(l, r).ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/contentserver/getRepo", strings.NewReader(`{}`)))
@@ -147,7 +148,7 @@ func TestGetRepoOutcomes(t *testing.T) {
 						require.JSONEq(t, `{"reply":{}}`, w.Body.String())
 					}
 				} else {
-					reply := NewSocket(l, r).execute(RouteGetRepo, []byte(`{}`))
+					reply := NewSocket(l, r).execute(client.RouteGetRepo, []byte(`{}`))
 					if failed {
 						require.Contains(t, string(reply), `"code":5`)
 					} else {
@@ -155,7 +156,7 @@ func TestGetRepoOutcomes(t *testing.T) {
 					}
 				}
 
-				require.Equal(t, before+1, requestCount(RouteGetRepo, status, source))
+				require.Equal(t, before+1, requestCount(client.RouteGetRepo, status, source))
 
 				if failed {
 					require.Len(t, logs.FilterMessage("failed to write repo bytes").FilterLevelExact(zap.ErrorLevel).All(), 1)
@@ -191,10 +192,10 @@ func TestFailedUpdate(t *testing.T) {
 			}()
 
 			require.Eventually(t, func() bool {
-				before := requestCount(RouteUpdate, "error", source)
-				beforeSuccess := requestCount(RouteUpdate, "success", source)
+				before := requestCount(client.RouteUpdate, "error", source)
+				beforeSuccess := requestCount(client.RouteUpdate, "success", source)
 
-				reply := executeTransport(t, source, l, r, RouteUpdate, `{}`)
+				reply := executeTransport(t, source, l, r, client.RouteUpdate, `{}`)
 				if source == sourceSocketServer {
 					reply = reply[bytes.IndexByte(reply, '{'):]
 				}
@@ -204,8 +205,8 @@ func TestFailedUpdate(t *testing.T) {
 				}
 				require.NoError(t, json.Unmarshal(reply, &envelope))
 				require.False(t, envelope.Reply.Success)
-				require.Equal(t, before+1, requestCount(RouteUpdate, "error", source))
-				require.Equal(t, beforeSuccess, requestCount(RouteUpdate, "success", source))
+				require.Equal(t, before+1, requestCount(client.RouteUpdate, "error", source))
+				require.Equal(t, beforeSuccess, requestCount(client.RouteUpdate, "success", source))
 
 				return envelope.Reply.ErrorMessage != ""
 			}, time.Second, time.Millisecond)
@@ -233,12 +234,12 @@ func TestMalformedTransport(t *testing.T) {
 				request := httptest.NewRequestWithContext(t.Context(), tc.method, "/contentserver/getURIs", nil)
 				request.Body = tc.body
 				w := httptest.NewRecorder()
-				before := requestCount(RouteGetURIs, "error", "webserver")
+				before := requestCount(client.RouteGetURIs, "error", "webserver")
 
 				NewHTTP(l, nil).ServeHTTP(w, request)
 				require.Equal(t, tc.status, w.Code)
 				require.Equal(t, http.StatusText(tc.status)+"\n", w.Body.String())
-				require.Equal(t, before+1, requestCount(RouteGetURIs, "error", "webserver"))
+				require.Equal(t, before+1, requestCount(client.RouteGetURIs, "error", "webserver"))
 				require.Empty(t, logs.FilterLevelExact(zap.ErrorLevel).All())
 				require.Len(t, logs.FilterLevelExact(zap.WarnLevel).All(), 1)
 			})
@@ -248,10 +249,10 @@ func TestMalformedTransport(t *testing.T) {
 		for _, payload := range []string{"getURIs:nope{", "getURIs:0{", "getURIs:5{"} {
 			t.Run(payload, func(t *testing.T) {
 				core, logs := observer.New(zap.DebugLevel)
-				before := requestCount(RouteGetURIs, "error", sourceSocketServer)
+				before := requestCount(client.RouteGetURIs, "error", sourceSocketServer)
 
 				NewSocket(zap.New(core), nil).Serve(&testConn{Reader: strings.NewReader(payload)})
-				require.Equal(t, before+1, requestCount(RouteGetURIs, "error", sourceSocketServer))
+				require.Equal(t, before+1, requestCount(client.RouteGetURIs, "error", sourceSocketServer))
 				require.Empty(t, logs.FilterLevelExact(zap.ErrorLevel).All())
 				require.Len(t, logs.FilterLevelExact(zap.WarnLevel).All(), 1)
 			})
@@ -264,7 +265,7 @@ type failingBody struct{}
 func (failingBody) Read([]byte) (int, error) { return 0, errors.New("broken request body") }
 func (failingBody) Close() error             { return nil }
 
-func durationCount(t *testing.T, route Route, status, source string) uint64 {
+func durationCount(t *testing.T, route client.Route, status, source string) uint64 {
 	t.Helper()
 
 	metric, ok := metrics.ServiceRequestDuration.WithLabelValues(string(route), status, source).(prometheus.Metric)
@@ -278,7 +279,7 @@ func durationCount(t *testing.T, route Route, status, source string) uint64 {
 
 func TestNullRequests(t *testing.T) {
 	for _, source := range []string{"webserver", sourceSocketServer} {
-		for _, route := range []Route{RouteGetURIs, RouteGetNodes, RouteGetContent, RouteUpdate} {
+		for _, route := range []client.Route{client.RouteGetURIs, client.RouteGetNodes, client.RouteGetContent, client.RouteUpdate} {
 			t.Run(source+"/"+string(route), func(t *testing.T) {
 				core, logs := observer.New(zap.DebugLevel)
 				l := zap.New(core)
@@ -298,9 +299,9 @@ func TestNullRequests(t *testing.T) {
 				require.NoError(t, err)
 
 				switch route {
-				case RouteUpdate:
+				case client.RouteUpdate:
 					require.Contains(t, string(reply), `"success":false`)
-				case RouteGetContent:
+				case client.RouteGetContent:
 					require.JSONEq(t, `{"reply":{"status":500,"code":3,"message":"internal error repo.GetContent invalid request: request must not be nil"}}`, string(reply))
 				default:
 					require.Contains(t, string(reply), `"status":500`)
@@ -332,11 +333,11 @@ func TestMalformedHTTPWithRequestLogger(t *testing.T) {
 	require.Equal(t, "http server error: method not allowed", fields["error_message"])
 }
 
-func requestCount(route Route, status, source string) uint64 {
+func requestCount(route client.Route, status, source string) uint64 {
 	return uint64(testutil.ToFloat64(metrics.ServiceRequestCounter.WithLabelValues(string(route), status, source)))
 }
 
-func executeTransport(t *testing.T, source string, l *zap.Logger, r *repo.Repo, route Route, payload string) []byte {
+func executeTransport(t *testing.T, source string, l *zap.Logger, r *repo.Repo, route client.Route, payload string) []byte {
 	t.Helper()
 
 	if source == "webserver" {

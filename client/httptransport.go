@@ -6,9 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-
-	"github.com/foomo/contentserver/pkg/handler"
-	"github.com/foomo/contentserver/pkg/utils"
 )
 
 type (
@@ -46,7 +43,7 @@ func NewHTTPClient(url string) (c *Client, err error) {
 	}
 
 	// validate url
-	if !utils.IsValidURL(url) {
+	if !IsValidURL(url) {
 		return nil, ErrInvalidServerURL
 	}
 
@@ -67,7 +64,7 @@ func HTTPTransportWithHTTPClient(v *http.Client) HTTPTransportOption {
 // ~ Public methods
 // ------------------------------------------------------------------------------------------------
 
-func (t *HTTPTransport) Call(ctx context.Context, route handler.Route, request any, response any) error {
+func (t *HTTPTransport) Call(ctx context.Context, route Route, request any, response any) error {
 	requestBytes, errMarshal := json.Marshal(request)
 	if errMarshal != nil {
 		return errMarshal
