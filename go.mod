@@ -1,4 +1,4 @@
-module github.com/foomo/contentserver
+module github.com/foomo/contentserver/v2
 
 go 1.26.5
 

@@ -4,10 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/foomo/contentserver/content"
-	"github.com/foomo/contentserver/pkg/handler"
-	"github.com/foomo/contentserver/requests"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/content"
+	"github.com/foomo/contentserver/v2/requests"
+	"github.com/foomo/contentserver/v2/responses"
 )
 
 var (
@@ -41,7 +40,7 @@ func (c *Client) Update(ctx context.Context) (*responses.Update, error) {
 	}
 
 	resp := serverResponse{}
-	if err := c.t.Call(ctx, handler.RouteUpdate, &requests.Update{}, &resp); err != nil {
+	if err := c.t.Call(ctx, RouteUpdate, &requests.Update{}, &resp); err != nil {
 		return nil, err
 	}
 
@@ -55,7 +54,7 @@ func (c *Client) GetContent(ctx context.Context, request *requests.Content) (*co
 	}
 
 	resp := serverResponse{}
-	if err := c.t.Call(ctx, handler.RouteGetContent, request, &resp); err != nil {
+	if err := c.t.Call(ctx, RouteGetContent, request, &resp); err != nil {
 		return nil, err
 	}
 
@@ -69,7 +68,7 @@ func (c *Client) GetURIs(ctx context.Context, dimension string, ids []string) (m
 	}
 
 	resp := serverResponse{}
-	if err := c.t.Call(ctx, handler.RouteGetURIs, &requests.URIs{Dimension: dimension, IDs: ids}, &resp); err != nil {
+	if err := c.t.Call(ctx, RouteGetURIs, &requests.URIs{Dimension: dimension, IDs: ids}, &resp); err != nil {
 		return nil, err
 	}
 
@@ -88,7 +87,7 @@ func (c *Client) GetNodes(ctx context.Context, env *requests.Env, nodes map[stri
 	}
 
 	resp := serverResponse{}
-	if err := c.t.Call(ctx, handler.RouteGetNodes, r, &resp); err != nil {
+	if err := c.t.Call(ctx, RouteGetNodes, r, &resp); err != nil {
 		return nil, err
 	}
 
@@ -102,7 +101,7 @@ func (c *Client) GetRepo(ctx context.Context) (map[string]*content.RepoNode, err
 	}
 
 	resp := serverResponse{}
-	if err := c.t.Call(ctx, handler.RouteGetRepo, &requests.Repo{}, &resp); err != nil {
+	if err := c.t.Call(ctx, RouteGetRepo, &requests.Repo{}, &resp); err != nil {
 		return nil, err
 	}
 

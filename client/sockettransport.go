@@ -9,8 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/foomo/contentserver/pkg/handler"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/responses"
 )
 
 type connReturn struct {
@@ -36,7 +35,7 @@ func NewSocketTransport(url string, connectionPoolSize int, waitTimeout time.Dur
 // ~ Public methods
 // ------------------------------------------------------------------------------------------------
 
-func (t *SocketTransport) Call(ctx context.Context, route handler.Route, request any, response any) error {
+func (t *SocketTransport) Call(ctx context.Context, route Route, request any, response any) error {
 	if t.connPool.chanDrainPool == nil {
 		return errors.New("connection pool has been drained, client is dead")
 	}

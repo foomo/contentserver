@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/foomo/contentserver/content"
-	"github.com/foomo/contentserver/pkg/metrics"
+	"github.com/foomo/contentserver/v2/content"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
 	"github.com/google/uuid"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/pkg/errors"

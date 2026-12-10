@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/foomo/contentserver/pkg/repo/mock"
-	"github.com/foomo/contentserver/requests"
+	"github.com/foomo/contentserver/v2/pkg/repo/mock"
+	"github.com/foomo/contentserver/v2/requests"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"

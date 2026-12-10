@@ -7,10 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/foomo/contentserver/pkg/metrics"
-	"github.com/foomo/contentserver/pkg/repo"
-	"github.com/foomo/contentserver/requests"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/client"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
+	"github.com/foomo/contentserver/v2/pkg/repo"
+	"github.com/foomo/contentserver/v2/requests"
+	"github.com/foomo/contentserver/v2/responses"
 	"github.com/foomo/keel/log"
 	httplog "github.com/foomo/keel/net/http/log"
 	"github.com/foomo/keel/telemetry"
@@ -64,7 +65,7 @@ func WithBasePath(v string) HTTPOption {
 func (h *HTTP) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 
-	route := Route(strings.TrimPrefix(r.URL.Path, h.basePath+"/"))
+	route := client.Route(strings.TrimPrefix(r.URL.Path, h.basePath+"/"))
 	if r.Method != http.MethodPost {
 		h.rejectRequest(w, r, http.StatusMethodNotAllowed, errors.New("method not allowed"))
 		observeRequest(route, "webserver", start, true)
@@ -87,7 +88,7 @@ func (h *HTTP) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if route == RouteGetRepo {
+	if route == client.RouteGetRepo {
 		w.Header().Set("Content-Type", "application/json")
 
 		err := h.repo.WriteRepoBytes(r.Context(), w)
@@ -133,7 +134,7 @@ func (h *HTTP) rejectRequest(w http.ResponseWriter, r *http.Request, code int, e
 	http.Error(w, http.StatusText(code), code)
 }
 
-func (h *HTTP) handleRequest(ctx context.Context, r *repo.Repo, route Route, jsonBytes []byte, source string) ([]byte, error) {
+func (h *HTTP) handleRequest(ctx context.Context, r *repo.Repo, route client.Route, jsonBytes []byte, source string) ([]byte, error) {
 	start := time.Now()
 
 	reply, failed, err := h.executeRequest(ctx, r, route, jsonBytes, source)
@@ -143,7 +144,7 @@ func (h *HTTP) handleRequest(ctx context.Context, r *repo.Repo, route Route, jso
 	return reply, err
 }
 
-func (h *HTTP) executeRequest(ctx context.Context, r *repo.Repo, route Route, jsonBytes []byte, source string) (replyBytes []byte, failed bool, err error) {
+func (h *HTTP) executeRequest(ctx context.Context, r *repo.Repo, route client.Route, jsonBytes []byte, source string) (replyBytes []byte, failed bool, err error) {
 	var (
 		reply             any
 		apiErr            error
@@ -164,12 +165,12 @@ func (h *HTTP) executeRequest(ctx context.Context, r *repo.Repo, route Route, js
 	switch route {
 	// case HandlerGetRepo: // This case is handled prior to handleRequest being called.
 	// since the resulting bytes are written directly in to the http.ResponseWriter / net.Connection
-	case RouteGetURIs:
+	case client.RouteGetURIs:
 		getURIRequest := &requests.URIs{}
 		processIfJSONIsOk(decodeRequest(jsonBytes, &getURIRequest), func() {
 			reply = r.GetURIs(getURIRequest.Dimension, getURIRequest.IDs)
 		})
-	case RouteGetContent:
+	case client.RouteGetContent:
 		contentRequest := &requests.Content{}
 		processIfJSONIsOk(json.Unmarshal(jsonBytes, &contentRequest), func() {
 			reply, apiErr = r.GetContent(contentRequest)
@@ -177,7 +178,7 @@ func (h *HTTP) executeRequest(ctx context.Context, r *repo.Repo, route Route, js
 				failed = invalidNodes(contentRequest.Nodes)
 			}
 		})
-	case RouteGetNodes:
+	case client.RouteGetNodes:
 		nodesRequest := &requests.Nodes{}
 		processIfJSONIsOk(decodeRequest(jsonBytes, &nodesRequest), func() {
 			if jsonErr = validateNodesRequest(nodesRequest); jsonErr != nil {
@@ -187,7 +188,7 @@ func (h *HTTP) executeRequest(ctx context.Context, r *repo.Repo, route Route, js
 			failed = invalidNodes(nodesRequest.Nodes)
 			reply = r.GetNodes(nodesRequest)
 		})
-	case RouteUpdate:
+	case client.RouteUpdate:
 		updateRequest := &requests.Update{}
 		processIfJSONIsOk(json.Unmarshal(jsonBytes, &updateRequest), func() {
 			updateReply := r.Update(ctx)

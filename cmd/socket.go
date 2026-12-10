@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/foomo/contentserver/pkg/handler"
-	"github.com/foomo/contentserver/pkg/repo"
+	"github.com/foomo/contentserver/v2/pkg/handler"
+	"github.com/foomo/contentserver/v2/pkg/repo"
 	"github.com/foomo/keel/log"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"

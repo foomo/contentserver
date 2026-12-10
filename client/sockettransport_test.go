@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/foomo/contentserver/client"
-	"github.com/foomo/contentserver/pkg/handler"
+	"github.com/foomo/contentserver/v2/client"
+	"github.com/foomo/contentserver/v2/pkg/handler"
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"

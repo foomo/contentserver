@@ -11,12 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/foomo/contentserver/requests"
+	"github.com/foomo/contentserver/v2/client"
+	"github.com/foomo/contentserver/v2/requests"
 	"go.uber.org/zap"
 
-	"github.com/foomo/contentserver/pkg/metrics"
-	"github.com/foomo/contentserver/pkg/repo"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
+	"github.com/foomo/contentserver/v2/pkg/repo"
+	"github.com/foomo/contentserver/v2/responses"
 )
 
 const sourceSocketServer = "socketserver"
@@ -155,7 +156,7 @@ func (h *Socket) Serve(conn net.Conn) {
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-func (h *Socket) extractHandlerAndJSONLentgh(header string) (route Route, jsonLength int, err error) {
+func (h *Socket) extractHandlerAndJSONLentgh(header string) (route client.Route, jsonLength int, err error) {
 	headerParts := strings.Split(header, ":")
 	if len(headerParts) != 2 {
 		return "", 0, errors.New("invalid header")
@@ -166,13 +167,13 @@ func (h *Socket) extractHandlerAndJSONLentgh(header string) (route Route, jsonLe
 		err = fmt.Errorf("could not parse length in header: %q", header)
 	}
 
-	return Route(headerParts[0]), jsonLength, err
+	return client.Route(headerParts[0]), jsonLength, err
 }
 
-func (h *Socket) execute(route Route, jsonBytes []byte) (reply []byte) {
+func (h *Socket) execute(route client.Route, jsonBytes []byte) (reply []byte) {
 	h.l.Debug("incoming json buffer", zap.Int("length", len(jsonBytes)))
 
-	if route == RouteGetRepo {
+	if route == client.RouteGetRepo {
 		start := time.Now()
 
 		var b bytes.Buffer
@@ -221,7 +222,7 @@ func (h *Socket) writeResponse(conn net.Conn, reply []byte) {
 	h.l.Debug("replied. waiting for next request on open connection")
 }
 
-func (h *Socket) handleRequest(r *repo.Repo, route Route, jsonBytes []byte, source string) ([]byte, error) {
+func (h *Socket) handleRequest(r *repo.Repo, route client.Route, jsonBytes []byte, source string) ([]byte, error) {
 	start := time.Now()
 
 	reply, failed, err := h.executeRequest(r, route, jsonBytes, source)
@@ -231,7 +232,7 @@ func (h *Socket) handleRequest(r *repo.Repo, route Route, jsonBytes []byte, sour
 	return reply, err
 }
 
-func (h *Socket) executeRequest(r *repo.Repo, route Route, jsonBytes []byte, source string) (replyBytes []byte, failed bool, err error) {
+func (h *Socket) executeRequest(r *repo.Repo, route client.Route, jsonBytes []byte, source string) (replyBytes []byte, failed bool, err error) {
 	var (
 		reply             any
 		apiErr            error
@@ -252,12 +253,12 @@ func (h *Socket) executeRequest(r *repo.Repo, route Route, jsonBytes []byte, sou
 	switch route {
 	// case RouteGetRepo: // This case is handled prior to handleRequest being called.
 	// since the resulting bytes are written directly in to the http.ResponseWriter / net.Connection
-	case RouteGetURIs:
+	case client.RouteGetURIs:
 		getURIRequest := &requests.URIs{}
 		processIfJSONIsOk(decodeRequest(jsonBytes, &getURIRequest), func() {
 			reply = r.GetURIs(getURIRequest.Dimension, getURIRequest.IDs)
 		})
-	case RouteGetContent:
+	case client.RouteGetContent:
 		contentRequest := &requests.Content{}
 		processIfJSONIsOk(json.Unmarshal(jsonBytes, &contentRequest), func() {
 			reply, apiErr = r.GetContent(contentRequest)
@@ -265,7 +266,7 @@ func (h *Socket) executeRequest(r *repo.Repo, route Route, jsonBytes []byte, sou
 				failed = invalidNodes(contentRequest.Nodes)
 			}
 		})
-	case RouteGetNodes:
+	case client.RouteGetNodes:
 		nodesRequest := &requests.Nodes{}
 		processIfJSONIsOk(decodeRequest(jsonBytes, &nodesRequest), func() {
 			if jsonErr = validateNodesRequest(nodesRequest); jsonErr != nil {
@@ -275,7 +276,7 @@ func (h *Socket) executeRequest(r *repo.Repo, route Route, jsonBytes []byte, sou
 			failed = invalidNodes(nodesRequest.Nodes)
 			reply = r.GetNodes(nodesRequest)
 		})
-	case RouteUpdate:
+	case client.RouteUpdate:
 		updateRequest := &requests.Update{}
 		processIfJSONIsOk(json.Unmarshal(jsonBytes, &updateRequest), func() {
 			updateReply := r.Update(context.Background())
