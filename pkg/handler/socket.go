@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/foomo/contentserver/client"
-	"github.com/foomo/contentserver/requests"
+	"github.com/foomo/contentserver/v2/client"
+	"github.com/foomo/contentserver/v2/requests"
 	"go.uber.org/zap"
 
-	"github.com/foomo/contentserver/pkg/metrics"
-	"github.com/foomo/contentserver/pkg/repo"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
+	"github.com/foomo/contentserver/v2/pkg/repo"
+	"github.com/foomo/contentserver/v2/responses"
 )
 
 const sourceSocketServer = "socketserver"

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/foomo/contentserver/requests"
+	"github.com/foomo/contentserver/v2/requests"
 )
 
 const (

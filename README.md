@@ -1,4 +1,4 @@
-[![GoDoc](https://img.shields.io/badge/GoDoc-✓-informational.svg?style=flat-square&logo=go)](https://godoc.org/github.com/foomo/contentserver)
+[![GoDoc](https://img.shields.io/badge/GoDoc-✓-informational.svg?style=flat-square&logo=go)](https://pkg.go.dev/github.com/foomo/contentserver/v2)
 [![Coverage](https://img.shields.io/codecov/c/github/foomo/contentserver?style=flat-square&logo=github)](https://app.codecov.io/gh/foomo/contentserver)
 [![GitHub Downloads](https://img.shields.io/github/downloads/foomo/contentserver/total.svg?style=flat-square&logo=github)](https://github.com/foomo/contentserver/releases)
 [![Docker Pulls](https://img.shields.io/docker/pulls/foomo/contentserver.svg?style=flat-square&logo=docker)](https://hub.docker.com/r/foomo/contentserver)

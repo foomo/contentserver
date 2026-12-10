@@ -3,8 +3,8 @@ package handler
 import (
 	"time"
 
-	"github.com/foomo/contentserver/client"
-	"github.com/foomo/contentserver/pkg/metrics"
+	"github.com/foomo/contentserver/v2/client"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
 )
 
 func observeRequest(route client.Route, source string, start time.Time, failed bool) {

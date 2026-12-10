@@ -3,7 +3,7 @@ package client_test
 import (
 	"testing"
 
-	"github.com/foomo/contentserver/client"
+	"github.com/foomo/contentserver/v2/client"
 	"github.com/stretchr/testify/assert"
 )
 

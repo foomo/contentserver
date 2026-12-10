@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 
-	"github.com/foomo/contentserver/requests"
+	"github.com/foomo/contentserver/v2/requests"
 	jsoniter "github.com/json-iterator/go"
 )
 

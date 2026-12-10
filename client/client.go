@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/foomo/contentserver/content"
-	"github.com/foomo/contentserver/requests"
-	"github.com/foomo/contentserver/responses"
+	"github.com/foomo/contentserver/v2/content"
+	"github.com/foomo/contentserver/v2/requests"
+	"github.com/foomo/contentserver/v2/responses"
 )
 
 var (

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/foomo/contentserver/pkg/metrics"
+	"github.com/foomo/contentserver/v2/pkg/metrics"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

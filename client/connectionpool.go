@@ -12,8 +12,6 @@ type connectionPool struct {
 	chanConnGet    chan chan net.Conn
 	chanConnReturn chan connReturn
 	chanDrainPool  chan int
-	// done is closed once the run loop has exited and the pool is dead
-	done chan struct{}
 }
 
 func newConnectionPool(url string, connectionPoolSize int, waitTimeout time.Duration) *connectionPool {
@@ -22,7 +20,6 @@ func newConnectionPool(url string, connectionPoolSize int, waitTimeout time.Dura
 		chanConnGet:    make(chan chan net.Conn),
 		chanConnReturn: make(chan connReturn),
 		chanDrainPool:  make(chan int),
-		done:           make(chan struct{}),
 	}
 	go connPool.run(connectionPoolSize, waitTimeout)
 
@@ -145,26 +142,8 @@ RunLoop:
 		}
 	}
 
-	close(c.done)
+	c.chanDrainPool = nil
+	c.chanConnReturn = nil
+	c.chanConnGet = nil
 	// fmt.Println("runloop is done", waitPool)
-}
-
-// put hands a connection back to the pool. If the pool is already dead the
-// connection is closed instead, so callers never block on a stopped pool.
-func (c *connectionPool) put(cr connReturn) {
-	select {
-	case c.chanConnReturn <- cr:
-	case <-c.done:
-		if cr.conn != nil {
-			_ = cr.conn.Close()
-		}
-	}
-}
-
-// drain stops the pool; safe to call multiple times.
-func (c *connectionPool) drain() {
-	select {
-	case c.chanDrainPool <- 1:
-	case <-c.done:
-	}
 }

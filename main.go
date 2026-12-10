@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/foomo/contentserver/cmd"
+	"github.com/foomo/contentserver/v2/cmd"
 )
 
 func main() {
